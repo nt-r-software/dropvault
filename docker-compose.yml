@@ -1,0 +1,56 @@
+# `docker compose up` starts everything. No AWS account, no LocalStack account.
+name: dropvault
+
+services:
+  localstack:
+    # 4.14.0 is the last release that starts without an auth token.
+    # Images from 2026.03 onwards need a LocalStack account.
+    image: localstack/localstack:4.14.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      SERVICES: s3,dynamodb,sts
+      DISABLE_EVENTS: "1" # no usage telemetry
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4566/_localstack/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Runs once: creates the bucket and the table inside LocalStack, then exits.
+  terraform:
+    image: hashicorp/terraform:1.17.3
+    depends_on:
+      localstack:
+        condition: service_healthy
+    working_dir: /infra
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        terraform init -input=false -lockfile=readonly -backend-config=path=/state/terraform.tfstate
+        terraform apply -input=false -auto-approve
+    environment:
+      TF_DATA_DIR: /state/.terraform
+      TF_VAR_localstack_endpoint: http://localstack:4566
+      CHECKPOINT_DISABLE: "1"
+    volumes:
+      - ./infra:/infra:ro
+      - terraform-state:/state
+
+  app:
+    build: .
+    depends_on:
+      terraform:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DROPVAULT_ENDPOINT_URL: http://localstack:4566
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  terraform-state:

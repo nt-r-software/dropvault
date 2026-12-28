@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DropVault</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="28" height="28">DropVault</a>
+    <nav aria-label="Main">
+      <a href="/" aria-current="page">Files</a>
+      <a href="/how-it-works">How it works</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Your files</h1>
+    <p class="lede">Upload a file, then download it whenever you need it. Everything stays on this computer, in a simulated AWS.</p>
+
+    <section class="drop" id="drop" aria-label="Upload">
+      <p class="drop-title">Drop files here</p>
+      <p class="drop-hint">Up to 10 MB each. There is no sign-in, so use made-up files only.</p>
+      <div class="actions">
+        <label class="button primary"><input id="picker" type="file" multiple>Choose files</label>
+        <button class="button" id="sample" type="button">Upload a sample file</button>
+      </div>
+    </section>
+    <div id="status" class="status" role="status"></div>
+
+    <section aria-labelledby="files-heading">
+      <h2 id="files-heading" class="visually-hidden">Uploaded files</h2>
+      <p id="empty" class="empty" hidden>No files yet. Upload a sample file to see how it works.</p>
+      <ul id="files" class="files"></ul>
+      <button class="button" id="more" type="button" hidden>Show older files</button>
+    </section>
+    <noscript><p class="status error">DropVault needs JavaScript to list and upload files.</p></noscript>
+  </main>
+</body>
+</html>

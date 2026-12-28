@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works - DropVault</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/how-it-works.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="28" height="28">DropVault</a>
+    <nav aria-label="Main">
+      <a href="/">Files</a>
+      <a href="/how-it-works" aria-current="page">How it works</a>
+    </nav>
+  </header>
+
+  <main class="wide">
+    <h1>How it works</h1>
+    <p class="lede">DropVault splits every file in two. The <strong class="bytes">contents</strong> go to S3, which is built for storing files. The <strong class="meta">details</strong> (name, size, date) go to DynamoDB, a database that can list them quickly.</p>
+
+    <section aria-labelledby="flow-heading">
+      <h2 id="flow-heading">Follow a file</h2>
+      <p>Pick an action, then select a step to see which connection it uses.</p>
+      <div class="segmented" id="flow-picker" role="group" aria-label="Action">
+        <button type="button" data-flow="upload" aria-pressed="true">Upload</button>
+        <button type="button" data-flow="list" aria-pressed="false">List</button>
+        <button type="button" data-flow="download" aria-pressed="false">Download</button>
+      </div>
+
+      <div class="flow">
+        <svg class="diagram" id="flow-diagram" viewBox="0 0 420 236" role="img" aria-label="The browser talks to the Python app. The app talks to S3 for contents and to DynamoDB for details. S3 and DynamoDB both run inside LocalStack.">
+          <rect class="zone" x="284" y="6" width="132" height="224" rx="12"/>
+          <text class="zone-label" x="350" y="26">LocalStack</text>
+          <g class="edge" data-edge="browser"><path d="M106 130H146"/><path class="head" d="M112 125l-6 5 6 5M140 125l6 5-6 5"/></g>
+          <g class="edge bytes" data-edge="s3"><path d="M246 112C272 106 268 72 296 72"/><path class="head" d="M290 67l6 5-6 5"/></g>
+          <g class="edge meta" data-edge="dynamodb"><path d="M246 148C272 154 268 188 296 188"/><path class="head" d="M290 183l6 5-6 5"/></g>
+          <g class="node"><rect x="6" y="100" width="100" height="60" rx="8"/><text x="56" y="126">Browser</text><text class="sub" x="56" y="145">this page</text></g>
+          <g class="node"><rect x="146" y="100" width="100" height="60" rx="8"/><text x="196" y="126">Python app</text><text class="sub" x="196" y="145">FastAPI</text></g>
+          <g class="node bytes"><rect x="296" y="42" width="108" height="60" rx="8"/><text x="350" y="68">S3</text><text class="sub" x="350" y="87">contents</text></g>
+          <g class="node meta"><rect x="296" y="158" width="108" height="60" rx="8"/><text x="350" y="184">DynamoDB</text><text class="sub" x="350" y="203">details</text></g>
+        </svg>
+
+        <div>
+          <div data-steps="upload">
+            <h3>Upload</h3>
+            <ol class="steps">
+              <li><button type="button" data-edge="browser"><b>The browser sends the file</b>The app checks its size, cleans its name and gives it a new id.</button></li>
+              <li><button type="button" data-edge="s3"><b>The app stores the contents in S3</b>They are saved under the id, never under the name you chose.</button></li>
+              <li><button type="button" data-edge="dynamodb"><b>The app records the details in DynamoDB</b>If this fails, the app removes the contents from S3 so nothing is left half saved.</button></li>
+              <li><button type="button" data-edge="browser"><b>The browser refreshes the list</b>The new file appears at the top.</button></li>
+            </ol>
+          </div>
+          <div data-steps="list">
+            <h3>List</h3>
+            <ol class="steps">
+              <li><button type="button" data-edge="browser"><b>The browser asks for the files</b>It receives up to 50 at a time.</button></li>
+              <li><button type="button" data-edge="dynamodb"><b>The app queries DynamoDB</b>Ids begin with the upload time, so the newest files come first without sorting.</button></li>
+              <li><button type="button" data-edge="browser"><b>The browser shows names, sizes and dates</b>S3 is not involved: listing never reads the contents.</button></li>
+            </ol>
+          </div>
+          <div data-steps="download">
+            <h3>Download</h3>
+            <ol class="steps">
+              <li><button type="button" data-edge="browser"><b>The browser asks for one file by id</b>An id with the wrong format is rejected straight away.</button></li>
+              <li><button type="button" data-edge="dynamodb"><b>The app looks up the details</b>It needs the original name, type and size.</button></li>
+              <li><button type="button" data-edge="s3"><b>The app opens the contents in S3</b>It reads them in small chunks instead of loading the whole file into memory.</button></li>
+              <li><button type="button" data-edge="browser"><b>The browser saves the file</b>Files always download and never open inside DropVault, so an uploaded web page cannot run here.</button></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="stored-heading">
+      <h2 id="stored-heading">What gets stored</h2>
+      <p>One uploaded file, <code>notes.txt</code>, becomes these two records.</p>
+      <div class="records">
+        <figure class="bytes">
+          <figcaption>S3 object</figcaption>
+          <dl>
+            <dt>Key</dt><dd>files/019a3f…c41e</dd>
+            <dt>Body</dt><dd>the contents of notes.txt</dd>
+            <dt>Encryption</dt><dd>AES256</dd>
+          </dl>
+        </figure>
+        <figure class="meta">
+          <figcaption>DynamoDB item</figcaption>
+          <dl>
+            <dt>owner_id</dt><dd>demo</dd>
+            <dt>file_id</dt><dd>019a3f…c41e</dd>
+            <dt>name</dt><dd>notes.txt</dd>
+            <dt>content_type</dt><dd>text/plain</dd>
+            <dt>size_bytes</dt><dd>2048</dd>
+            <dt>uploaded_at</dt><dd>2026-01-15T10:30:00.000+00:00</dd>
+          </dl>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="cost-heading">
+      <h2 id="cost-heading">Why it cannot cost anything</h2>
+      <p>LocalStack is a program that imitates AWS on your own computer. The Python app and Terraform, the tool that creates the bucket and the table, both use fake credentials and refuse any address that is not local. No AWS account is involved. Running <code>make down</code> deletes all the stored files.</p>
+    </section>
+
+    <section aria-labelledby="next-heading">
+      <h2 id="next-heading">How it could grow on AWS</h2>
+      <p>This is a design, not something that is deployed. The always-on Python server would become functions that run only when called, and files would travel directly between the browser and S3.</p>
+      <svg class="diagram next" viewBox="0 0 420 340" role="img" aria-label="Proposed design. The browser loads the site from CloudFront, signs in with Cognito, and calls API Gateway, which runs Lambda. Lambda uses DynamoDB. The browser exchanges file contents directly with S3 through a signed link, and S3 notifies Lambda when an upload finishes.">
+        <g class="edge"><path d="M80 134V66"/><path class="head" d="M75 72l5-6 5 6"/></g>
+        <g class="edge"><path d="M134 144C152 130 140 40 158 40"/><path class="head" d="M152 35l6 5-6 5"/></g>
+        <g class="edge"><path d="M134 164H158"/><path class="head" d="M152 159l6 5-6 5"/></g>
+        <g class="edge"><path d="M266 164H290"/><path class="head" d="M284 159l6 5-6 5"/></g>
+        <g class="edge meta"><path d="M350 134V66"/><path class="head" d="M345 72l5-6 5 6"/></g>
+        <g class="edge bytes"><path d="M80 194V290H146"/><path class="head" d="M140 285l6 5-6 5M75 200l5-6 5 6"/></g>
+        <g class="edge"><path d="M278 290H350V194"/><path class="head" d="M345 200l5-6 5 6"/></g>
+        <text class="edge-label" x="90" y="246">signed link</text>
+        <text class="edge-label end" x="340" y="246">upload finished</text>
+        <g class="node"><rect x="26" y="10" width="108" height="56" rx="8"/><text x="80" y="34">CloudFront</text><text class="sub" x="80" y="52">website</text></g>
+        <g class="node"><rect x="158" y="10" width="108" height="56" rx="8"/><text x="212" y="34">Cognito</text><text class="sub" x="212" y="52">sign-in</text></g>
+        <g class="node meta"><rect x="296" y="10" width="108" height="56" rx="8"/><text x="350" y="34">DynamoDB</text><text class="sub" x="350" y="52">details</text></g>
+        <g class="node"><rect x="26" y="134" width="108" height="60" rx="8"/><text x="80" y="169">Browser</text></g>
+        <g class="node"><rect x="158" y="134" width="108" height="60" rx="8"/><text x="212" y="160">API Gateway</text><text class="sub" x="212" y="179">requests</text></g>
+        <g class="node"><rect x="290" y="134" width="120" height="60" rx="8"/><text x="350" y="160">Lambda</text><text class="sub" x="350" y="179">Python code</text></g>
+        <g class="node bytes"><rect x="146" y="262" width="132" height="60" rx="8"/><text x="212" y="288">S3</text><text class="sub" x="212" y="307">contents</text></g>
+      </svg>
+        <table>
+          <thead><tr><th scope="col">Now, on your computer</th><th scope="col">Later, on AWS</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+            <tr><td>Python server in Docker</td><td>API Gateway and Lambda</td><td>No server to maintain; it scales with use</td></tr>
+            <tr><td>Contents pass through the app</td><td>Signed S3 links</td><td>Larger files, and less work for Lambda</td></tr>
+            <tr><td>One shared demo owner</td><td>Cognito accounts</td><td>Each person sees only their own files</td></tr>
+            <tr><td>Pages served by the app</td><td>CloudFront and a private bucket</td><td>Faster pages, with HTTPS</td></tr>
+          </tbody>
+        </table>
+      <p>The S3 and DynamoDB data layout stays the same. The README covers the steps in detail.</p>
+    </section>
+  </main>
+</body>
+</html>
