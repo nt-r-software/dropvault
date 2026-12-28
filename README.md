@@ -159,3 +159,7 @@ A sensible order:
 - No sign-in, deletion, sharing or virus scanning.
 - Files are limited to 10 MB and pass through the app.
 - If both the DynamoDB write and the S3 clean-up fail, an unlisted object can remain in S3. The error is logged.
+
+## License
+
+[MIT](LICENSE)
