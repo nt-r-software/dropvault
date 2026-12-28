@@ -47,7 +47,7 @@ def aws(fake_aws):
     )
     yield {"s3": s3, "dynamodb": dynamodb}
 
-    httpx.post(f"{fake_aws}/moto-api/reset").raise_for_status()
+    httpx.post(f"{fake_aws}/moto-api/reset", trust_env=False).raise_for_status()
 
 
 @pytest.fixture
