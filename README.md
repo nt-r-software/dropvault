@@ -121,7 +121,7 @@ make test
 
 `make test` runs everything except the integration tests. Neither moto nor the mocked provider contacts AWS.
 
-There is no CI workflow yet, because Actions minutes on a private repository can be billed once the free allowance is used.
+There is no CI workflow yet: run the checks above on your computer.
 
 ## Moving to serverless AWS
 
